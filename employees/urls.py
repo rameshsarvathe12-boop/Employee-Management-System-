@@ -9,6 +9,7 @@ urlpatterns = [
     # CSV export
     path("employees/export/", views.export_employees_csv, name="employee_export"),
     # Core REST JSON API
+    path("api/setup/", views.api_setup, name="api_setup"),
     path("api/stats/", views.api_stats, name="api_stats"),
     path("api/departments/", views.api_departments, name="api_departments"),
     path("api/departments/<int:pk>/", views.api_department_detail, name="api_department_detail"),

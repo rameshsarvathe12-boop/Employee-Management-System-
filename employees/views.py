@@ -16,6 +16,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from django.conf import settings
+from django.core.management import call_command
 from django.db import DatabaseError, IntegrityError, transaction
 from django.db.models import Avg, Count, ProtectedError, Q, Sum
 from django.http import FileResponse, HttpRequest, HttpResponse, JsonResponse
@@ -896,3 +897,23 @@ def error_404(request: HttpRequest, exception=None) -> HttpResponse:
 
 def error_500(request: HttpRequest) -> HttpResponse:
     return render(request, "errors/500.html", status=500)
+
+
+def api_setup(request: HttpRequest) -> JsonResponse:
+    """One-time database migrate & seed endpoint protected by DJANGO_SECRET_KEY."""
+    provided_key = request.GET.get("key") or request.headers.get("X-Setup-Key", "")
+    if not provided_key or provided_key != settings.SECRET_KEY:
+        return JsonResponse({"error": "Invalid or missing setup key."}, status=403)
+    try:
+        call_command("migrate", interactive=False, verbosity=0)
+        call_command("seed_employees", verbosity=0)
+        call_command("seed_modules", verbosity=0)
+        return JsonResponse(
+            {
+                "status": "ok",
+                "message": "Database migrated and seeded successfully (employees, departments, attendance, leaves, payroll, and demo accounts).",
+            }
+        )
+    except Exception as exc:
+        logger.exception("Setup error: %s", exc)
+        return JsonResponse({"error": str(exc)}, status=500)
