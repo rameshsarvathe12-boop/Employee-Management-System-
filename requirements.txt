@@ -1,0 +1,5 @@
+Django>=5.2,<7.0
+PyMySQL>=1.1.1
+# Optional native C driver (faster alternative to PyMySQL if MySQL dev headers are installed):
+# mysqlclient>=2.2.4
+python-dotenv>=1.0.1

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}500 Server Error{% endblock %}
+{% block header_title %}Unexpected Error{% endblock %}
+{% block content %}
+<div class="card error-page">
+    <div class="error-code">500</div>
+    <h2>Something Went Wrong</h2>
+    <p>An unexpected server error occurred. The issue has been logged. Please try again in a moment.</p>
+    <a href="{% url 'employees:dashboard' %}" class="btn btn-primary">Return to Dashboard</a>
+</div>
+{% endblock %}

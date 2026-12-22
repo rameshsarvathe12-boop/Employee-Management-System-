@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ employee.full_name }}{% endblock %}
+{% block header_title %}Employee Profile{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'employees:employee_list' %}" class="btn btn-secondary">Back to Directory</a>
+<a href="{% url 'employees:employee_update' employee.pk %}" class="btn btn-primary">Edit Employee</a>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{% url 'employees:dashboard' %}">Dashboard</a>
+    <span>/</span>
+    <a href="{% url 'employees:employee_list' %}">Employees</a>
+    <span>/</span>
+    <span>{{ employee.employee_code }}</span>
+</nav>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-body">
+        <div class="profile-hero">
+            <div class="profile-identity">
+                <div class="avatar avatar-lg">{{ employee.initials }}</div>
+                <div>
+                    <h2>{{ employee.full_name }}</h2>
+                    <div class="profile-meta">
+                        <span class="mono">{{ employee.employee_code }}</span>
+                        <span>&middot;</span>
+                        <span>{{ employee.job_title }}</span>
+                        <span>&middot;</span>
+                        <span class="badge badge-dept">{{ employee.department.name }}</span>
+                        {% if employee.status == "Active" %}
+                            <span class="badge badge-active">Active</span>
+                        {% elif employee.status == "On Leave" %}
+                            <span class="badge badge-on-leave">On Leave</span>
+                        {% else %}
+                            <span class="badge badge-inactive">Inactive</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a href="{% url 'employees:employee_update' employee.pk %}" class="btn btn-secondary">Edit Record</a>
+                <a href="{% url 'employees:employee_delete' employee.pk %}"
+                   class="btn btn-danger"
+                   data-delete-url="{% url 'employees:employee_delete' employee.pk %}"
+                   data-delete-name="{{ employee.full_name }} ({{ employee.employee_code }})">
+                    Delete Employee
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Complete Employee Information</h3>
+        <span class="employee-subtext">Last updated {{ employee.updated_at|date:"M d, Y · h:i A" }}</span>
+    </div>
+    <div class="card-body">
+        <dl class="detail-grid">
+            <div class="detail-item">
+                <dt>Employee ID</dt>
+                <dd class="mono">{{ employee.employee_code }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Email Address</dt>
+                <dd><a href="mailto:{{ employee.email }}">{{ employee.email }}</a></dd>
+            </div>
+            <div class="detail-item">
+                <dt>Phone Number</dt>
+                <dd>{{ employee.phone }}</dd>
+            </div>
+
+            <div class="detail-item">
+                <dt>Department</dt>
+                <dd>{{ employee.department.name }} ({{ employee.department.code }})</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Job Title</dt>
+                <dd>{{ employee.job_title }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Employment Type</dt>
+                <dd>{{ employee.employment_type }}</dd>
+            </div>
+
+            <div class="detail-item">
+                <dt>Annual Salary</dt>
+                <dd>${{ employee.salary|floatformat:2|intcomma }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Hire Date</dt>
+                <dd>{{ employee.hire_date|date:"F d, Y" }} ({{ employee.tenure_label }})</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Date of Birth</dt>
+                <dd>{% if employee.date_of_birth %}{{ employee.date_of_birth|date:"F d, Y" }}{% else %}Not provided{% endif %}</dd>
+            </div>
+
+            <div class="detail-item">
+                <dt>Emergency Contact</dt>
+                <dd>{{ employee.emergency_contact|default:"Not provided" }}</dd>
+            </div>
+            <div class="detail-item" style="grid-column: span 2;">
+                <dt>Address</dt>
+                <dd>{{ employee.address|default:"Not provided"|linebreaksbr }}</dd>
+            </div>
+
+            <div class="detail-item">
+                <dt>Record Created</dt>
+                <dd>{{ employee.created_at|date:"M d, Y · h:i A" }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Status</dt>
+                <dd>{{ employee.status }}</dd>
+            </div>
+        </dl>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Departments{% endblock %}
+{% block header_title %}Departments{% endblock %}
+
+{% block content %}
+<div class="two-col-grid">
+    <!-- Department Table -->
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">All Departments</h2>
+                <p class="card-subtitle">{{ departments|length }} active department{{ departments|length|pluralize }}</p>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Department</th>
+                        <th>Employees</th>
+                        <th>Total Payroll</th>
+                        <th style="text-align:right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dept in departments %}
+                    <tr>
+                        <td><span class="badge badge-dept mono">{{ dept.code }}</span></td>
+                        <td>
+                            <strong>{{ dept.name }}</strong>
+                            {% if dept.description %}
+                            <span class="employee-subtext">{{ dept.description }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'employees:employee_list' %}?department={{ dept.id }}">
+                                {{ dept.emp_count }} member{{ dept.emp_count|pluralize }}
+                            </a>
+                        </td>
+                        <td>${{ dept.total_payroll|default:0|floatformat:0|intcomma }}</td>
+                        <td style="text-align:right;">
+                            <button type="button"
+                                    class="btn-icon danger"
+                                    title="Delete department"
+                                    aria-label="Delete {{ dept.name }}"
+                                    data-delete-url="{% url 'employees:department_delete' dept.pk %}"
+                                    data-delete-name="{{ dept.name }} ({{ dept.code }})"
+                                    data-delete-hint="Departments with assigned employees are protected and cannot be deleted until members are reassigned.">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                                    <path d="M10 11v6M14 11v6"/>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state" style="padding:32px;">
+                                <p>No departments exist yet. Use the form to add your first department.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Add Department Form -->
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Create Department</h2>
+                <p class="card-subtitle">Departments organize employees and enforce referential integrity</p>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if form.errors %}
+            <div class="form-error-summary" role="alert">
+                <strong>Could not create department:</strong>
+                <ul>
+                    {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                        <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label for="{{ form.name.id_for_label }}" class="form-label">
+                        Department Name <span class="required-star">*</span>
+                    </label>
+                    {{ form.name }}
+                </div>
+
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label for="{{ form.code.id_for_label }}" class="form-label">
+                        Department Code <span class="required-star">*</span>
+                    </label>
+                    {{ form.code }}
+                    <span class="field-hint">2–10 uppercase letters (e.g., ENG, HR, FIN)</span>
+                </div>
+
+                <div class="form-group" style="margin-bottom:20px;">
+                    <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                    {{ form.description }}
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;">Add Department</button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

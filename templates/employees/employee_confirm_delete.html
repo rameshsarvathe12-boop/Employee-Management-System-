@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ employee.full_name }}{% endblock %}
+{% block header_title %}Confirm Employee Deletion{% endblock %}
+
+{% block content %}
+<div class="card error-page" style="max-width:540px;">
+    <div class="modal-icon-danger" style="width:58px;height:58px;margin:0 auto 14px;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+    </div>
+    <h2>Delete {{ employee.full_name }}?</h2>
+    <p>
+        You are about to permanently remove employee
+        <strong class="mono">{{ employee.employee_code }}</strong>
+        ({{ employee.job_title }} &middot; {{ employee.department.name }}).
+        This action cannot be undone.
+    </p>
+    <form method="post" style="display:flex;justify-content:center;gap:12px;">
+        {% csrf_token %}
+        <a href="{% url 'employees:employee_detail' employee.pk %}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-danger">Yes, Delete Permanently</button>
+    </form>
+</div>
+{% endblock %}

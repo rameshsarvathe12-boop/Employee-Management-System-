@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Dashboard{% endblock %}
+{% block header_title %}Workforce Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<section class="kpi-grid" aria-label="Key workforce metrics">
+    <div class="kpi-card">
+        <div>
+            <div class="kpi-label">Total Employees</div>
+            <div class="kpi-value">{{ total_employees }}</div>
+            <div class="kpi-meta">{{ dept_count }} department{{ dept_count|pluralize }}</div>
+        </div>
+        <div class="kpi-icon blue" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div>
+            <div class="kpi-label">Active Workforce</div>
+            <div class="kpi-value">{{ active_employees }}</div>
+            <div class="kpi-meta">{{ on_leave_employees }} on leave &middot; {{ inactive_employees }} inactive</div>
+        </div>
+        <div class="kpi-icon green" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div>
+            <div class="kpi-label">Average Salary</div>
+            <div class="kpi-value">${{ avg_salary|floatformat:0|intcomma }}</div>
+            <div class="kpi-meta">Per employee annual average</div>
+        </div>
+        <div class="kpi-icon amber" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="1" x2="12" y2="23"/>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div>
+            <div class="kpi-label">Total Payroll</div>
+            <div class="kpi-value">${{ total_payroll|floatformat:0|intcomma }}</div>
+            <div class="kpi-meta">Combined compensation</div>
+        </div>
+        <div class="kpi-icon sky" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="5" width="20" height="14" rx="2"/>
+                <line x1="2" y1="10" x2="22" y2="10"/>
+            </svg>
+        </div>
+    </div>
+</section>
+
+<!-- Main Dashboard Grid -->
+<div class="dashboard-grid">
+    <!-- Recent Hires Table -->
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Recent Hires</h2>
+                <p class="card-subtitle">Latest employees added to the organization</p>
+            </div>
+            <a href="{% url 'employees:employee_list' %}" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Hire Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in recent_employees %}
+                    <tr>
+                        <td>
+                            <div class="employee-cell">
+                                <div class="avatar">{{ emp.initials }}</div>
+                                <div>
+                                    <a href="{% url 'employees:employee_detail' emp.pk %}" class="employee-name-link">
+                                        {{ emp.full_name }}
+                                    </a>
+                                    <span class="employee-subtext">{{ emp.job_title }}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-dept">{{ emp.department.code }}</span></td>
+                        <td>{{ emp.hire_date|date:"M d, Y" }}</td>
+                        <td>
+                            {% if emp.status == "Active" %}
+                                <span class="badge badge-active">Active</span>
+                            {% elif emp.status == "On Leave" %}
+                                <span class="badge badge-on-leave">On Leave</span>
+                            {% else %}
+                                <span class="badge badge-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state" style="padding:28px;">
+                                <p>No employees yet. Add your first employee record to get started.</p>
+                                <a href="{% url 'employees:employee_create' %}" class="btn btn-primary btn-sm">Add Employee</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Department Breakdown -->
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Department Breakdown</h2>
+                <p class="card-subtitle">Headcount and payroll distribution</p>
+            </div>
+            <a href="{% url 'employees:department_list' %}" class="btn btn-secondary btn-sm">Manage</a>
+        </div>
+        <div class="card-body">
+            {% if dept_breakdown %}
+            <div class="dept-bar-list">
+                {% for dept in dept_breakdown %}
+                <div>
+                    <div class="dept-bar-header">
+                        <a href="{% url 'employees:employee_list' %}?department={{ dept.id }}" class="dept-bar-name">
+                            {{ dept.name }}
+                        </a>
+                        <span class="dept-bar-stats">
+                            {{ dept.emp_count }} emp &middot; ${{ dept.dept_payroll|floatformat:0|intcomma }} ({{ dept.percent }}%)
+                        </span>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-valuenow="{{ dept.percent }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-fill" style="width: {{ dept.percent }}%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding:28px;">
+                <p>No departments created yet.</p>
+                <a href="{% url 'employees:department_list' %}" class="btn btn-primary btn-sm">Create Department</a>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

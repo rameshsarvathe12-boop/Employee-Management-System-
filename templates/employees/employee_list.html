@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Employees{% endblock %}
+{% block header_title %}Employee Directory{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'employees:employee_export' %}{% if querystring %}?{{ querystring }}{% endif %}" class="btn btn-secondary">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    Export CSV
+</a>
+<a href="{% url 'employees:employee_create' %}" class="btn btn-primary">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    Add Employee
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">All Employees</h2>
+            <p class="card-subtitle">Showing {{ total_matches }} matching record{{ total_matches|pluralize }}</p>
+        </div>
+        {% if filters.q or filters.department or filters.status or filters.employment_type %}
+        <a href="{% url 'employees:employee_list' %}" class="btn btn-secondary btn-sm">Clear Filters</a>
+        {% endif %}
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <form method="get" action="{% url 'employees:employee_list' %}" class="filter-bar" id="filterForm">
+        <input type="search"
+               name="q"
+               class="form-control"
+               placeholder="Search by ID, name, email, role, phone..."
+               value="{{ filters.q }}"
+               aria-label="Search employees">
+
+        <select name="department" class="form-control" data-autosubmit="true" aria-label="Filter by department">
+            <option value="">All Departments</option>
+            {% for dept in departments %}
+            <option value="{{ dept.id }}" {% if filters.department == dept.id|stringformat:"s" %}selected{% endif %}>
+                {{ dept.name }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <select name="status" class="form-control" data-autosubmit="true" aria-label="Filter by status">
+            <option value="">All Statuses</option>
+            {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="employment_type" class="form-control" data-autosubmit="true" aria-label="Filter by type">
+            <option value="">All Types</option>
+            {% for value, label in employment_type_choices %}
+            <option value="{{ value }}" {% if filters.employment_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="sort" class="form-control" data-autosubmit="true" aria-label="Sort employees">
+            <option value="-created_at" {% if filters.sort == "-created_at" %}selected{% endif %}>Newest Added</option>
+            <option value="employee_code" {% if filters.sort == "employee_code" %}selected{% endif %}>ID (A → Z)</option>
+            <option value="-employee_code" {% if filters.sort == "-employee_code" %}selected{% endif %}>ID (Z → A)</option>
+            <option value="name" {% if filters.sort == "name" %}selected{% endif %}>Name (A → Z)</option>
+            <option value="-name" {% if filters.sort == "-name" %}selected{% endif %}>Name (Z → A)</option>
+            <option value="-salary" {% if filters.sort == "-salary" %}selected{% endif %}>Salary (High → Low)</option>
+            <option value="salary" {% if filters.sort == "salary" %}selected{% endif %}>Salary (Low → High)</option>
+            <option value="-hire_date" {% if filters.sort == "-hire_date" %}selected{% endif %}>Hire Date (Newest)</option>
+            <option value="hire_date" {% if filters.sort == "hire_date" %}selected{% endif %}>Hire Date (Oldest)</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+
+    <!-- Employee Table -->
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Type</th>
+                    <th>Salary</th>
+                    <th>Hire Date</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td><span class="mono">{{ emp.employee_code }}</span></td>
+                    <td>
+                        <div class="employee-cell">
+                            <div class="avatar">{{ emp.initials }}</div>
+                            <div>
+                                <a href="{% url 'employees:employee_detail' emp.pk %}" class="employee-name-link">
+                                    {{ emp.full_name }}
+                                </a>
+                                <span class="employee-subtext">{{ emp.job_title }} &middot; {{ emp.email }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge badge-dept">{{ emp.department.name }}</span></td>
+                    <td><span class="badge badge-neutral">{{ emp.employment_type }}</span></td>
+                    <td><strong>${{ emp.salary|floatformat:2|intcomma }}</strong></td>
+                    <td>{{ emp.hire_date|date:"M d, Y" }}</td>
+                    <td>
+                        {% if emp.status == "Active" %}
+                            <span class="badge badge-active">Active</span>
+                        {% elif emp.status == "On Leave" %}
+                            <span class="badge badge-on-leave">On Leave</span>
+                        {% else %}
+                            <span class="badge badge-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="row-actions">
+                            <a href="{% url 'employees:employee_detail' emp.pk %}" class="btn-icon" title="View profile" aria-label="View {{ emp.full_name }}">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                            </a>
+                            <a href="{% url 'employees:employee_update' emp.pk %}" class="btn-icon" title="Edit employee" aria-label="Edit {{ emp.full_name }}">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                </svg>
+                            </a>
+                            <a href="{% url 'employees:employee_delete' emp.pk %}"
+                               class="btn-icon danger"
+                               title="Delete employee"
+                               aria-label="Delete {{ emp.full_name }}"
+                               data-delete-url="{% url 'employees:employee_delete' emp.pk %}"
+                               data-delete-name="{{ emp.full_name }} ({{ emp.employee_code }})">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                                    <path d="M10 11v6M14 11v6"/>
+                                </svg>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.6">
+                                <circle cx="11" cy="11" r="8"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                            <h3>No employees found</h3>
+                            <p>Try adjusting your search query or filters, or add a new employee record.</p>
+                            <a href="{% url 'employees:employee_create' %}" class="btn btn-primary">Add Employee</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination-bar">
+        <span>
+            Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} employees
+        </span>
+        <div class="pagination-links">
+            {% if page_obj.has_previous %}
+                <a class="page-btn" href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Previous</a>
+            {% else %}
+                <span class="page-btn disabled">Previous</span>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if num == page_obj.number %}
+                    <span class="page-btn active">{{ num }}</span>
+                {% elif num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+                    <a class="page-btn" href="?page={{ num }}{% if querystring %}&{{ querystring }}{% endif %}">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <a class="page-btn" href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Next</a>
+            {% else %}
+                <span class="page-btn disabled">Next</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
